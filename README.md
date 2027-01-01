@@ -102,7 +102,7 @@ They hide until it is over, whether you typed `/compact` or Claude Code did it b
 
 | When | What they do |
 |---|---|
-| Claude needs your permission | Hold up a speech bubble until you answer |
+| Claude needs your permission | Hold up a speech bubble above the question, when the window has room for it |
 | Claude is working | The snep watches a fly, Psnep peeks out at the back, and a mushroom grows on Tuffet |
 | A subagent starts | A helper runs off, and comes back when all of them are done: a snow mouse, a loose sock or a bog light |
 | Claude commits | Stamp a paw print |
@@ -113,6 +113,14 @@ They hide until it is over, whether you typed `/compact` or Claude Code did it b
 | A turn took over a minute | Stretch and yawn |
 | You switch models | Wear a hat for about 12 seconds |
 | You resume a session | Wave |
+
+Recorded in real sessions, one after the other:
+
+![The snep in a real session: asks, stamps, throws a plane, looks through a telescope, wears a hat, freezes, is snowed in and waves](assets/live-snep.gif)
+
+![Psnep in a real session, hiding in its box while the chat is compacted](assets/live-psnep.gif)
+
+![Tuffet in a real session, where its first ghost arrives and it sinks into its bog](assets/live-tuffet.gif)
 
 If several things happen at once, hiding comes first, then the question, then the rest. Nothing here is saved.
 

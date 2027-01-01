@@ -111,6 +111,19 @@ async function set($: EngineInterface, news: Partial<Pick<Doing, 'isWorking' | '
   await update($, doing, (d): Doing => ({ ...d, ...news }))
 }
 
+/** Whoever is out, holding up a question. Narrow enough for most windows. */
+async function asking($: EngineInterface) {
+  const companion = await read($, who)
+  const clock = stillClock({ ...IDLE, isAsking: true })
+  const columns = 78
+  if (isTuffetOut(companion)) {
+    const { passes } = await read($, tuffet)
+    return haunt({ tuffet: { passes, mood: 'awake', arrived: 0 }, columns, clock })
+  }
+  const { passes } = await read($, snep)
+  return look(companion === 'psnep' ? 'psnep' : 'snep', 'awake', passes, columns, undefined, 0, clock)
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -265,6 +278,29 @@ export const register: Register = on => {
       await update($, isHiding, () => false)
       lastActive = await $.clock.now()
     }
+  })
+
+  // A question takes the place of the prompt, and of what is above it. So the pet asks from the
+  // question itself, in one still picture, as nothing may move there.
+  on('ui.render', { component: 'Ask' }, async ($, e, next) => {
+    if (await read($, isOff)) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="column">
+        {picture({ Box, Text }, await asking($))}
+        {await next(e)}
+      </Box>
+    )
+  })
+  on('ui.render', { component: 'AskUserQuestion' }, async ($, e, next) => {
+    if (await read($, isOff)) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="column">
+        {picture({ Box, Text }, await asking($))}
+        {await next(e)}
+      </Box>
+    )
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

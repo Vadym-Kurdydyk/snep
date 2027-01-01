@@ -170,3 +170,18 @@ test('it asks when Claude does, sends helpers out, and tries on hats', async ($,
   expect((await now()).act).toBe('wave')
   await ui.unmount()
 })
+
+test('the question is asked above the permission prompt, where the pet can be seen', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  on('session.root', () => ({ value: '/app' }))
+  for (const who of ['snep', 'psnep', 'tuffet', 'together']) {
+    await $.command.run({ command: 'snep', args: who } as never)
+    const ui = await $.ui.mount({
+      plugin: 'snep', component: 'Ask', surface: 'terminal',
+      props: { tool: 'Bash', input: { command: 'ls' }, tool_use_id: 't' },
+    } as never)
+    expect(await ui.find({ type: 'Text', text: /▀/ } as never)).toBeDefined()
+    await ui.unmount()
+  }
+})
