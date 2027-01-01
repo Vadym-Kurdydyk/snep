@@ -1,5 +1,6 @@
 {
   "name": "snep",
+  "description": "A snow leopard whose tail grows when your tests pass.",
   "owner": { "name": "Vadym Kurdydyk" },
   "plugins": [{ "name": "snep", "source": "./" }]
 }

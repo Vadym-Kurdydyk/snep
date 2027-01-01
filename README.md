@@ -4,9 +4,16 @@ A snow leopard that lives above your Claude Code prompt. Its tail grows when you
 
 ![A pixel art snow leopard swishes its tail, bites it, then curls up and sleeps](assets/snep.gif)
 
-- **Tests pass:** happy, and the tail grows
-- **Tests fail:** bites its tail until they pass again
-- **Nothing for 10 minutes:** curls up and sleeps, with its tail round its nose
+## What it looks like
+
+| | |
+|---|---|
+| **Awake**<br>Working with you, no tests since it woke up<br>![The snep with open green eyes, swishing its tail](assets/awake.png) | **Tests pass**<br>Happy, and the tail grows<br>![The snep with happy closed eyes and pink cheeks](assets/happy.png) |
+| **Tests fail**<br>Bites its tail until they pass again<br>![The snep holding its own tail in its mouth](assets/nom.png) | **Nothing for 10 minutes**<br>Curls up and sleeps, tail round its nose<br>![The snep curled up asleep](assets/asleep.png) |
+
+The tail after 1, 12 and 60 passing runs:
+
+![Three sneps with longer and longer tails](assets/tail.png)
 
 Each project has its own snep, and it keeps its tail between sessions. A failed test never makes the tail shorter.
 
