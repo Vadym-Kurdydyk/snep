@@ -1,0 +1,5 @@
+{
+  "name": "snep",
+  "owner": { "name": "Vadym Kurdydyk" },
+  "plugins": [{ "name": "snep", "source": "./" }]
+}
