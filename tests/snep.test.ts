@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { CURLED_BY, TICK, draw, poseAt, tailLength } from '../hooks/draw'
+import { look } from '../hooks/look'
 
 const BAND = {
   plugin: 'snep',
@@ -155,4 +156,35 @@ test('a day with a snep', async ($, on) => {
   await $.tool.call({ tool: 'Bash', command: 'pytest' })
   expect(await other.find({ type: 'Text', text: /^ 3 passing runs/, in: 'snep-happy' } as never)).toBeDefined()
   await other.unmount()
+})
+
+test('psnep fits in five rows and moves', () => {
+  for (const who of ['psnep'] as const)
+    for (const mood of ['happy', 'nom', 'asleep', 'awake'] as const) {
+      for (const columns of [75, 200])
+        for (let tick = 0; tick < 100; tick++) {
+          const widths = look(who, mood, 100_000, columns, tick).map(runs => runs.map(r => r.text).join('').length)
+          expect(widths.length).toBe(5)
+          expect(Math.max(...widths) <= columns).toBe(true)
+        }
+      const looks = new Set(Array.from({ length: 60 }, (_, tick) => JSON.stringify(look(who, mood, 3, 100, tick))))
+      if (mood !== 'asleep') expect(looks.size > 1).toBe(true)
+    }
+})
+
+test('/snep <name> switches, keeps the count, and turns it on', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  on('session.root', () => ({ value: '/app' }))
+  on('tool.call', () => ({ result: {}, text: '1 passed' }) as never)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const snep = (args: string) => $.command.run({ command: 'snep', args } as never)
+  await $.tool.call({ tool: 'Bash', command: 'pytest' })
+  for (const who of ['psnep', 'snep']) {
+    await snep('') // off
+    await snep(who)
+    expect(await ui.find({ type: 'Text', text: /^ 1 passing run/, in: `${who}-happy` } as never)).toBeDefined()
+  }
+  expect(((await snep('dog')) as { text?: string }).text).toContain('/snep psnep')
+  await ui.unmount()
 })

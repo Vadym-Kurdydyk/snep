@@ -1,9 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Saved, Snep } from '../types'
+import type { Saved, Snep, Who } from '../types'
 import { outcome } from './detect'
-import { draw } from './draw'
+import { look } from './look'
 import { picture } from './picture'
 
 const NAP_AFTER = 10 * 60_000
@@ -12,11 +12,18 @@ const NEWBORN: Snep = { passes: 0, lastRun: null, mood: 'asleep' }
 const snep = atom({ plugin: 'snep', key: 'snep' } as const, NEWBORN)
 
 const isOff = atom({ plugin: 'snep', key: 'isOff' } as const, false)
+const who = atom({ plugin: 'snep', key: 'who' } as const, 'snep' as Who)
+
+const HERE: Record<Who, string> = { snep: 'The snep is', psnep: 'Psnep is' }
+const isWho = (name: unknown): name is Who => typeof name === 'string' && Object.hasOwn(HERE, name)
 
 /** One switch for every project. Read from disk, as another session may have flipped it. */
 async function checkSwitch($: EngineInterface): Promise<boolean> {
   const off = (await $.store.get('isOff')) === true
   if (off !== (await read($, isOff))) await update($, isOff, () => off)
+  const saved = await $.store.get('who')
+  const chosen: Who = isWho(saved) ? saved : 'snep'
+  if (chosen !== (await read($, who))) await update($, who, (): Who => chosen)
   return off
 }
 
@@ -54,7 +61,8 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({
       name: 'snep',
-      description: 'Turn the snep off or on, in every project',
+      description: 'Turn your companion off or on in every project, or choose one',
+      argumentHint: '[snep|psnep]',
       immediate: true,
     })
     await checkSwitch($)
@@ -72,12 +80,21 @@ export const register: Register = on => {
     return started
   })
 
-  on('command.run', { command: 'snep' }, async $ => {
-    const off = !(await checkSwitch($))
+  on('command.run', { command: 'snep' }, async ($, e) => {
+    const name = e.args.trim().toLowerCase()
+    if (name && !isWho(name)) return { text: 'Try /snep snep or /snep psnep. /snep alone turns it off or on.', isTextDisplayOnly: true }
+
+    const wasOff = await checkSwitch($)
+    if (isWho(name)) {
+      await $.store.set('who', name)
+      await update($, who, (): Who => name)
+    }
+    const off = name ? false : !wasOff // choosing one also turns it on
     await $.store.set('isOff', off)
     await update($, isOff, () => off)
     if (!off) await wake($)
-    return { text: off ? 'The snep is off everywhere. /snep brings it back.' : 'The snep is back.', isTextDisplayOnly: true }
+    const here = HERE[await read($, who)]
+    return { text: off ? `${here} off everywhere. /snep undoes that.` : `${here} here.`, isTextDisplayOnly: true }
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -103,13 +120,14 @@ export const register: Register = on => {
     if (e.props.hasSurvey || (await read($, isOff))) return next(e)
 
     const { mood, passes } = await read($, snep)
+    const companion = await read($, who)
     const columns = e.props.bodyColumns
 
     if (e.surface === 'terminal' || e.surface === 'desktop') {
       const { Client } = $.ui.resolve(e)
-      return <Client key={`snep-${mood}`} module="./moving.tsx" props={{ mood, passes, columns }} height={5} />
+      return <Client key={`${companion}-${mood}`} module="./moving.tsx" props={{ mood, passes, columns, who: companion }} height={5} />
     }
 
-    return picture($.ui.resolve(e), draw(mood, passes, columns))
+    return picture($.ui.resolve(e), look(companion, mood, passes, columns))
   })
 }

@@ -115,9 +115,9 @@ export function tailLength(passes: number, columns: number): number {
   return Math.max(SHORTEST, Math.min(grown, LONGEST, columns - BODY - CAPTION))
 }
 
-type Grid = string[][]
+export type Grid = string[][]
 
-function stamp(grid: Grid, picture: string[], left: number, top: number) {
+export function stamp(grid: Grid, picture: string[], left: number, top: number) {
   picture.forEach((line, y) =>
     [...line].forEach((pixel, x) => {
       const row = grid[top + y]
@@ -184,14 +184,19 @@ export function draw(mood: Mood, passes: number, columns: number, pose = stillPo
     asleep: pose.curl === 1 ? ['  z Z'] : [],
   }
 
+  return toRows(grid, COLORS, notes[mood])
+}
+
+/** Ten rows of pixels as five rows of text, each with a note after it. */
+export function toRows(grid: Grid, colors: Record<string, string>, notes: string[]): Run[][] {
   return Array.from({ length: HEIGHT / 2 }, (_, y) => {
     const above = grid[y * 2]!
     const below = grid[y * 2 + 1]!
     const runs: Run[] = []
 
     for (let x = 0; x < Math.max(above.length, below.length); x++) {
-      const top = COLORS[above[x] ?? '']
-      const bottom = COLORS[below[x] ?? '']
+      const top = colors[above[x] ?? '']
+      const bottom = colors[below[x] ?? '']
       const cell: Run =
         top && bottom
           ? { text: '▀', color: top, backgroundColor: bottom }
@@ -207,7 +212,7 @@ export function draw(mood: Mood, passes: number, columns: number, pose = stillPo
       else runs.push(cell)
     }
 
-    const note = notes[mood][y]
+    const note = notes[y]
     if (note) runs.push({ text: note, isNote: true })
     return runs
   })

@@ -1,6 +1,6 @@
 {
   "name": "snep",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A snow leopard above your prompt. Its tail grows when tests pass, and it bites it when they fail.",
   "author": { "name": "Vadym Kurdydyk", "url": "https://github.com/Vadym-Kurdydyk" },
   "homepage": "https://github.com/Vadym-Kurdydyk/snep",
