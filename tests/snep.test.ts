@@ -185,6 +185,6 @@ test('/snep <name> switches, keeps the count, and turns it on', async ($, on) =>
     await snep(who)
     expect(await ui.find({ type: 'Text', text: /^ 1 passing run/, in: `${who}-happy` } as never)).toBeDefined()
   }
-  expect(((await snep('dog')) as { text?: string }).text).toContain('/snep psnep')
+  expect(((await snep('dog')) as { text?: string }).text).toContain('/snep tuffet')
   await ui.unmount()
 })

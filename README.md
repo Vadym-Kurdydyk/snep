@@ -4,6 +4,17 @@ A snow leopard that lives above your Claude Code prompt. Its tail grows when you
 
 ![A pixel art snow leopard swishes its tail, bites it, then curls up and sleeps](assets/snep.gif)
 
+## Who you can have
+
+| Type | Who comes |
+|---|---|
+| `/snep snep` | The snow leopard, whose tail grows |
+| `/snep psnep` | [Psnep](#psnep), something small under an old blanket |
+| `/snep tuffet` | [Tuffet](#tuffet-and-the-ghosts), a lump of moss that ghosts come to visit |
+| `/snep together` | Tuffet and the snep, side by side |
+
+They all [hide](#when-the-conversation-is-compacted) while the conversation is compacted.
+
 ## What it looks like
 
 | | |
@@ -36,6 +47,55 @@ Its tail is odd socks sewn end to end. After 1, 12 and 60 passing runs:
 
 Both share one count, so the tail stays the same length when you switch.
 
+## Tuffet and the ghosts
+
+Tuffet is a lump of moss from a lonely bog, with two crooked twigs and a tail of braided grass. Type `/snep tuffet`, and little ghosts come to keep it company as your tests pass. `/snep together` puts it beside the snep.
+
+![Tuffet breathes and blinks, hops with its ghosts, slumps, then falls asleep](assets/tuffet.gif)
+
+| | |
+|---|---|
+| **Awake**<br>Breathes, blinks and sways its tail<br>![Tuffet with eyes like lamps, and three ghosts](assets/tuffet-awake.png) | **Tests pass**<br>Hops, and a new ghost may come<br>![Tuffet in the air with a wide smile](assets/tuffet-happy.png) |
+| **Tests fail**<br>Slumps, and the ghosts huddle close<br>![Tuffet drooping, with worried ghosts beside it](assets/tuffet-upset.png) | **Nothing for 10 minutes**<br>Sleeps flat, with Doze floating over it<br>![Tuffet asleep as a low mound, a blue ghost above it](assets/tuffet-asleep.png) |
+
+| Passing runs | Who comes |
+|---|---|
+| 0 | Nobody yet |
+| 1 | Drip, who follows it about |
+| 5 | Hush, who is shy and hides behind the moss |
+| 10 | Zip, who spins when a test passes. Drip now goes all the way round sometimes |
+| 25 | A faint glow |
+| 50 | Doze, who floats over Tuffet while it sleeps, and Sprig. Lights drift up |
+| 100 | Ribbon, Pip and Gran |
+
+After 0, 1, 5, 10, 25, 50 and 100 passing runs:
+
+![Tuffet alone at the top, with more ghosts in each row below](assets/tuffet-friends.png)
+
+The ghosts, calm, asleep, worried and turning round:
+
+![Eight little ghosts: calm, asleep, worried, and turning round](assets/ghosts.png)
+
+When a test fails, Tuffet is upset and the ghosts huddle close for about four seconds. Ghosts never leave, and a failed test costs nothing.
+
+Tuffet has its own count for each project, kept between sessions. It starts at 0 and only goes up while Tuffet is on screen. The snep counts every run, as before. `together` needs about 90 columns to give every ghost its own space.
+
+![Tuffet with its ghosts on the left, and the snep on the right](assets/together.png)
+
+Every picture of Tuffet, and its tail:
+
+![Tuffet awake, blinking, hopping, upset and asleep, then its in-between pictures and its tail](assets/tuffet.png)
+
+## When the conversation is compacted
+
+They hide until it is over, whether you typed `/compact` or Claude Code did it by itself. The snep is snowed in, Psnep gets into a box, and Tuffet sinks into its bog.
+
+![The snep under a snowdrift, Psnep in a cardboard box, and Tuffet in its bog](assets/hiding.gif)
+
+| The snep | Psnep | Tuffet |
+|---|---|---|
+| ![Two ears and two eyes in a snowdrift](assets/hiding-snep.png) | ![Two green eyes in the handle of a box, and a sock tail outside](assets/hiding-psnep.png) | ![Twigs and a flower above dark water](assets/hiding-tuffet.png) |
+
 ## Install
 
 In a Claude Code terminal session:
@@ -61,7 +121,7 @@ It adds nothing to Claude's instructions and sends nothing anywhere. It stores t
     claude plugin validate ./snep
     claude plugin test ./snep
 
-The snep is drawn in `hooks/draw.ts`, and Psnep in `hooks/psnep.ts`.
+The snep is drawn in `hooks/draw.ts`, and Psnep in `hooks/psnep.ts`. The ghosts are in `hooks/ghosts.ts`, what they do and when they come in `hooks/friends.ts`, and the scene in `hooks/haunt.ts`. Tuffet is in `hooks/tuffet.ts`, and where everyone hides is in `hooks/hiding.ts`.
 
 ## License
 
