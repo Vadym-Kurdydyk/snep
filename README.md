@@ -96,6 +96,26 @@ They hide until it is over, whether you typed `/compact` or Claude Code did it b
 |---|---|---|
 | ![Two ears and two eyes in a snowdrift](assets/hiding-snep.png) | ![Two green eyes in the handle of a box, and a sock tail outside](assets/hiding-psnep.png) | ![Twigs and a flower above dark water](assets/hiding-tuffet.png) |
 
+## Other things they do
+
+![All three ask a question, stamp a paw print, throw a paper plane, send a helper off and on](assets/doings.gif)
+
+| When | What they do |
+|---|---|
+| Claude needs your permission | Hold up a speech bubble until you answer |
+| Claude is working | The snep watches a fly, Psnep peeks out at the back, and a mushroom grows on Tuffet |
+| A subagent starts | A helper runs off, and comes back when all of them are done: a snow mouse, a loose sock or a bog light |
+| Claude commits | Stamp a paw print |
+| Claude pushes | Throw a paper plane |
+| Claude searches the web | Look through a telescope |
+| Claude edits files | Scribble a little, at most every 20 seconds |
+| You press Esc | Freeze with wide eyes |
+| A turn took over a minute | Stretch and yawn |
+| You switch models | Wear a hat for about 12 seconds |
+| You resume a session | Wave |
+
+If several things happen at once, hiding comes first, then the question, then the rest. Nothing here is saved.
+
 ## Install
 
 In a Claude Code terminal session:
@@ -121,7 +141,7 @@ It adds nothing to Claude's instructions and sends nothing anywhere. It stores t
     claude plugin validate ./snep
     claude plugin test ./snep
 
-The snep is drawn in `hooks/draw.ts`, and Psnep in `hooks/psnep.ts`. The ghosts are in `hooks/ghosts.ts`, what they do and when they come in `hooks/friends.ts`, and the scene in `hooks/haunt.ts`. Tuffet is in `hooks/tuffet.ts`, and where everyone hides is in `hooks/hiding.ts`.
+The snep is drawn in `hooks/draw.ts`, and Psnep in `hooks/psnep.ts`. The ghosts are in `hooks/ghosts.ts`, what they do and when they come in `hooks/friends.ts`, and the scene in `hooks/haunt.ts`. Tuffet is in `hooks/tuffet.ts`, where everyone hides is in `hooks/hiding.ts`, and the other things they do are in `hooks/doings.ts`.
 
 ## License
 

@@ -38,6 +38,16 @@ export function runsTests(command: string): boolean {
     .some(part => RUNNER.test(part) && !/\s--(?:help|version|collect-only)\b/.test(part))
 }
 
+/** Whether a command commits or pushes with git. Pushing counts for more. */
+export function gitDoes(command: string): 'commit' | 'push' | null {
+  const does = bare(command)
+    .split(/&&|\|\||[;|\n&()]/)
+    .map(part => part.trim().replace(PREFIX, ''))
+    .filter(part => !/\s(?:--dry-run|--help|-h)\b/.test(part))
+    .map(part => /^git\s+(?:-[cC]\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(commit|push)(?=\s|$)/.exec(part)?.[1])
+  return does.includes('push') ? 'push' : does.includes('commit') ? 'commit' : null
+}
+
 /** `null` means it cannot tell, and then the snep does nothing. */
 export function outcome(command: string, output: string, isError: boolean): 'pass' | 'fail' | null {
   if (!runsTests(command)) return null

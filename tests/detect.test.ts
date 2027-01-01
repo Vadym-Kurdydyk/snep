@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { outcome, runsTests } from '../hooks/detect'
+import { gitDoes, outcome, runsTests } from '../hooks/detect'
 
 test('knows a test command', () => {
   for (const c of [
@@ -38,4 +38,13 @@ test('reads how it went', () => {
     ['ls', '3 failed', true, null],
   ]
   for (const [c, out, err, want] of cases) expect([c, out, outcome(c, out, err)]).toEqual([c, out, want])
+})
+
+test('knows a commit and a push, and not the mere mention of one', () => {
+  for (const command of ['git commit -m "x"', 'git add . && git commit -qm "push it"', 'git -C /app commit --amend'])
+    expect(gitDoes(command)).toBe('commit')
+  for (const command of ['git push', 'git commit -m x && git push origin main', 'git -C /app push -u origin x'])
+    expect(gitDoes(command)).toBe('push')
+  for (const command of ['git status', 'echo "git push"', 'git push --dry-run', 'git log --grep commit', 'git stash push'])
+    expect(gitDoes(command)).toBe(null)
 })

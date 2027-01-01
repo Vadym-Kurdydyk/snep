@@ -1,4 +1,5 @@
 import type { Mood } from '../types'
+import { paintDoing, type Clock } from './doings'
 import { draw, poseAt, stillPose, type Grid, type Run } from './draw'
 import { companyAt, friends, REACT_FOR, type Moment, type Reaction } from './friends'
 import type { Pixels } from './ghosts'
@@ -20,7 +21,7 @@ const MOTES = ['#8f81bb', '#e6d9a4', '#8cc4b4']
 /** One pet's feelings, and how long it has had them. Without `tick` it holds still. */
 export type Feeling = { mood: Mood; passes: number; tick?: number; since?: number }
 /** `depth` is how well hidden they are, from 0 to 1. See `hiding.ts`. */
-export type Scene = { tuffet: Feeling & { arrived: number }; snep?: Feeling; columns: number; depth?: number }
+export type Scene = { tuffet: Feeling & { arrived: number }; snep?: Feeling; columns: number; depth?: number; clock?: Clock }
 
 /** Passing and failing are felt for a few seconds, and then it is itself again. */
 export function reactionAt(mood: Mood, since = 0): Reaction {
@@ -62,7 +63,7 @@ function paintMotes(grid: Grid, tick: number) {
   }
 }
 
-function paintTuffet({ mood, passes, arrived, tick = 0, since }: Scene['tuffet'], space: number, depth: number): Grid {
+function paintTuffet({ mood, passes, arrived, tick = 0, since }: Scene['tuffet'], space: number, depth: number, clock?: Clock): Grid {
   const isStill = since === undefined
   const felt = reactionAt(mood, since)
   const reaction = depth > 0 && felt !== 'asleep' ? 'calm' : felt
@@ -81,12 +82,14 @@ function paintTuffet({ mood, passes, arrived, tick = 0, since }: Scene['tuffet']
   for (const { pixels, x, y } of placed.filter(p => p.isBehind)) put(grid, pixels, x, y)
   put(grid, pet, air, 0)
   for (const { pixels, x, y } of placed.filter(p => !p.isBehind)) put(grid, pixels, x, y)
+  if (clock && depth === 0 && (mood !== 'asleep' || clock.doing.isAsking))
+    paintDoing(grid, { who: 'tuffet', left: air, tick, clock, hasRoom: true })
   return grid
 }
 
 /** Tuffet and its ghosts as five rows, with the snep beside them if it is there. */
-export function haunt({ tuffet, snep, columns, depth = 0 }: Scene): Run[][] {
-  const grid = paintTuffet(tuffet, columns - (snep ? GAP + SNEP_BODY : CAPTION), depth)
+export function haunt({ tuffet, snep, columns, depth = 0, clock }: Scene): Run[][] {
+  const grid = paintTuffet(tuffet, columns - (snep ? GAP + SNEP_BODY : CAPTION), depth, clock)
 
   if (!snep) {
     const { mood, passes, arrived, since } = tuffet
@@ -105,6 +108,10 @@ export function haunt({ tuffet, snep, columns, depth = 0 }: Scene): Run[][] {
   const room = columns - grid[0]!.length - GAP
   const pose = snep.since === undefined ? stillPose(snep.mood) : poseAt(snep.mood, snep.since)
   // No captions here, so the tail may have their place.
-  const beside = fromPixels(hide('snep', toPixels(draw(snep.mood, snep.passes, room + CAPTION, pose)), depth, snep.tick ?? 0))
+  const pixels = hide('snep', toPixels(draw(snep.mood, snep.passes, room + CAPTION, pose)), depth, snep.tick ?? 0)
+  // Tuffet has the sign and the other things to hold. The snep only joins in with its face.
+  if (clock && depth === 0 && snep.mood !== 'asleep' && !clock.doing.isAsking)
+    paintDoing(pixels, { who: 'snep', left: 0, tick: snep.tick ?? 0, clock, hasRoom: false })
+  const beside = fromPixels(pixels)
   return rows.map((runs, y) => [...runs, { text: ' '.repeat(GAP) }, ...beside[y]!])
 }

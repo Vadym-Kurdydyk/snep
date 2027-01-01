@@ -1,8 +1,10 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Saved, SavedTuffet, Snep, Tuffet, Who } from '../types'
-import { outcome } from './detect'
+import type { Act, Doing, Saved, SavedTuffet, Snep, Tuffet, Who } from '../types'
+import { gitDoes, outcome } from './detect'
+import { ACT_TICKS, IDLE, stillClock } from './doings'
+import { TICK } from './draw'
 import { companyAt } from './friends'
 import { haunt } from './haunt'
 import { look } from './look'
@@ -16,6 +18,8 @@ const ALONE: Tuffet = { passes: 0, mood: 'asleep', beat: 0, arrived: 0 }
 const tuffet = atom({ plugin: 'snep', key: 'tuffet' } as const, ALONE)
 /** True while the conversation is being compacted. */
 const isHiding = atom({ plugin: 'snep', key: 'isHiding' } as const, false)
+
+const doing = atom({ plugin: 'snep', key: 'doing' } as const, IDLE)
 
 const isOff = atom({ plugin: 'snep', key: 'isOff' } as const, false)
 const who = atom({ plugin: 'snep', key: 'who' } as const, 'snep' as Who)
@@ -85,6 +89,28 @@ async function reactTuffet($: EngineInterface, result: 'pass' | 'fail') {
   await update($, tuffet, (t): Tuffet => ({ passes, mood: result === 'pass' ? 'happy' : 'nom', beat: t.beat + 1, arrived }))
 }
 
+const LONG_TURN = 60_000
+const EDIT_AGAIN_AFTER = 20_000
+const helpers = new Set<string>() // subagents at work
+let lastEdit = -EDIT_AGAIN_AFTER
+
+/** Does something once, and then it is over, whether or not anyone saw it. */
+async function act($: EngineInterface, name: Act) {
+  if (await read($, isOff)) return
+  await update($, doing, (d): Doing => ({ ...d, act: name, beat: d.beat + 1, hat: d.hat + (name === 'hat' ? 1 : 0) }))
+  const { beat } = await read($, doing)
+  await $.clock.after(ACT_TICKS[name] * TICK + 500, async () => {
+    await update($, doing, (d): Doing => (d.beat === beat ? { ...d, act: null } : d))
+  })
+}
+
+/** Only writes when something is new, as these are called a lot. */
+async function set($: EngineInterface, news: Partial<Pick<Doing, 'isWorking' | 'isAsking' | 'helpers'>>) {
+  const now = await read($, doing)
+  if (Object.entries(news).every(([key, value]) => now[key as keyof typeof news] === value)) return
+  await update($, doing, (d): Doing => ({ ...d, ...news }))
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -100,6 +126,8 @@ export const register: Register = on => {
     const savedTuffet = await loadTuffet($)
     await update($, tuffet, (t): Tuffet => ({ ...t, ...savedTuffet }))
     await update($, isHiding, () => false)
+    helpers.clear()
+    await update($, doing, (d): Doing => ({ ...IDLE, beat: d.beat, hat: d.hat, act: d.act }))
     lastActive = await $.clock.now()
 
     $.clock.every(60_000, async () => {
@@ -131,6 +159,7 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     if (!(await checkSwitch($))) await wake($)
+    await set($, { isAsking: false })
     return next(e)
   })
 
@@ -142,11 +171,87 @@ export const register: Register = on => {
     const isOngoing = e.run_in_background || (ran.result as { backgroundTaskId?: string } | undefined)?.backgroundTaskId
     if (ran.deny === undefined && !isOngoing) {
       const result = outcome(e.command, ran.text ?? '', ran.isError === true)
-      if (result) await react($, result)
+      if (result) {
+        await update($, doing, (d): Doing => ({ ...d, act: null })) // the result is what matters now
+        await react($, result)
+      }
       if (result && isTuffetOut(await read($, who))) await reactTuffet($, result)
+      const git = gitDoes(e.command)
+      if (!result && git && !ran.isError) await act($, git)
     }
     lastActive = await $.clock.now()
     return ran
+  })
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) await set($, { isWorking: true, isAsking: false })
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      await set($, { isWorking: false, isAsking: false })
+      if (e.isAborted) await act($, 'stop')
+      else if (e.reason === 'answer' && e.durationMs >= LONG_TURN) await act($, 'stretch')
+      lastActive = await $.clock.now()
+    }
+    return next(e)
+  })
+
+  // Claude needs a yes. It has one when the tool runs, or is done with, or the turn is over.
+  on('classic.PermissionRequest', async ($, e, next) => {
+    await wake($)
+    await set($, { isAsking: true })
+    return next(e)
+  })
+  on('tool.run', async ($, e, next) => {
+    await set($, { isAsking: false })
+    return next(e)
+  })
+  on('tool.call', async ($, e, next) => {
+    const ran = await next(e)
+    await set($, { isAsking: false })
+    if (ran.deny !== undefined || ran.isError) return ran
+    if (e.tool === 'Edit' || e.tool === 'Write' || e.tool === 'NotebookEdit') {
+      const now = await $.clock.now()
+      if (now - lastEdit >= EDIT_AGAIN_AFTER) {
+        lastEdit = now
+        await act($, 'edit')
+      }
+    }
+    return ran
+  })
+  // Two hooks and not a loop over both names, as that is more than the type checker can take.
+  on('tool.call', { tool: 'WebSearch' }, async ($, e, next) => {
+    await act($, 'search')
+    return next(e)
+  })
+  on('tool.call', { tool: 'WebFetch' }, async ($, e, next) => {
+    await act($, 'search')
+    return next(e)
+  })
+
+  on('classic.SubagentStart', async ($, e, next) => {
+    helpers.add(e.agent_id)
+    await set($, { helpers: helpers.size })
+    return next(e)
+  })
+  on('classic.SubagentStop', async ($, e, next) => {
+    helpers.delete(e.agent_id)
+    await set($, { helpers: helpers.size })
+    return next(e)
+  })
+
+  on('classic.PostModelSwitch', async ($, e, next) => {
+    if (e.source !== 'resume') await act($, 'hat')
+    return next(e)
+  })
+  on('classic.SessionStart', async ($, e, next) => {
+    if (e.source === 'resume') {
+      await wake($)
+      await act($, 'wave')
+    }
+    return next(e)
   })
 
   // Everyone hides while the conversation is compacted, by hand or by itself. Work done ahead of time
@@ -170,9 +275,10 @@ export const register: Register = on => {
     const columns = e.props.bodyColumns
 
     const hiding = await read($, isHiding)
+    const now = await read($, doing)
     if (isTuffetOut(companion)) {
-      const scene = { tuffet: await read($, tuffet), isHiding: hiding, columns, ...(companion === 'together' && { snep: { mood, passes } }) }
-      if (e.surface !== 'terminal' && e.surface !== 'desktop') return picture($.ui.resolve(e), haunt({ ...scene, depth: hiding ? 1 : 0 }))
+      const scene = { tuffet: await read($, tuffet), isHiding: hiding, doing: now, columns, ...(companion === 'together' && { snep: { mood, passes } }) }
+      if (e.surface !== 'terminal' && e.surface !== 'desktop') return picture($.ui.resolve(e), haunt({ ...scene, depth: hiding ? 1 : 0, clock: stillClock(now) }))
       const { Client } = $.ui.resolve(e)
       return <Client key={companion} module="./haunting.tsx" props={scene} height={5} />
     }
@@ -180,9 +286,9 @@ export const register: Register = on => {
     const plain = companion === 'psnep' ? 'psnep' : 'snep'
     if (e.surface === 'terminal' || e.surface === 'desktop') {
       const { Client } = $.ui.resolve(e)
-      return <Client key={`${plain}-${mood}`} module="./moving.tsx" props={{ mood, passes, columns, who: plain, isHiding: hiding }} height={5} />
+      return <Client key={`${plain}-${mood}`} module="./moving.tsx" props={{ mood, passes, columns, who: plain, isHiding: hiding, doing: now }} height={5} />
     }
 
-    return picture($.ui.resolve(e), look(plain, mood, passes, columns, undefined, hiding ? 1 : 0))
+    return picture($.ui.resolve(e), look(plain, mood, passes, columns, undefined, hiding ? 1 : 0, stillClock(now)))
   })
 }
